@@ -11,4 +11,4 @@ def convert(amount, fromC, toC):
     except requests.exceptions.HTTPError:
         raise ValueError(f"Invalid currency code: {fromC} or {toC}")
     except requests.exceptions.RequestException:
-        raise ConnectionError("Could not connect to the currency service. Check your internet.")
+        raise ConnectionError("Could not connect to the currency service. Check the internet.")
