@@ -16,6 +16,24 @@ The first implemented feature allows users to convert a specified amount from on
 - Error handling and exceptions
 - Unit testing
 
+### 2. Fee Calculator
+The second feature calculates the transfer fee for a given amount using a fixed fee plus a percentage of the amount.
+
+**Concepts Practiced:**
+- Default parameters
+- Arithmetic and rounding
+- Input validation
+- Unit testing
+
+### 3. Transfer Breakdown
+The third feature combines the fee calculator and the currency converter. It deducts the fee from the amount first, converts the remainder, and returns a full breakdown of the transfer.
+
+**Concepts Practiced:**
+- Combining modules
+- Returning dictionaries from functions
+- Edge cases (amounts too small to cover the fee)
+- Unit testing
+
 *More features coming soon.*
 
 
