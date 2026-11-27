@@ -34,7 +34,18 @@ The third feature combines the fee calculator and the currency converter. It ded
 - Edge cases (amounts too small to cover the fee)
 - Unit testing
 
-*More features coming soon.*
+### 4. Django Web App and Transfer Form
+The fourth feature sets up the Django web framework and adds a web form where users enter an amount and two currencies. The app shows the full transfer breakdown on the page, or a clear error message if the input is invalid.
 
+**Concepts Practiced:**
+- Web frameworks and project structure
+- Django projects and apps
+- Settings and installed apps
+- URLs, views and templates
+- GET and POST requests
+- Reusing existing Python modules inside a web app
+- Managing dependencies with `requirements.txt`
+
+*More features coming soon.*
 
 

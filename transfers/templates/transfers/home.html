@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Wise-Lite</title>
+</head>
+<body>
+    <h1>Wise-Lite</h1>
+    <p>Send money abroad at the real exchange rate.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <label for="amount">Amount:</label>
+        <input type="number" step="0.01" id="amount" name="amount" required>
+
+        <label for="from_currency">From currency:</label>
+        <input type="text" id="from_currency" name="from_currency" placeholder="USD" required>
+
+        <label for="to_currency">To currency:</label>
+        <input type="text" id="to_currency" name="to_currency" placeholder="EUR" required>
+
+        <button type="submit">Send</button>
+    </form>
+
+    {% if error %}
+        <p>{{ error }}</p>
+    {% endif %}
+
+    {% if result %}
+        <ul>
+            <li>Amount: {{ result.Amount }}</li>
+            <li>Fee: {{ result.Fee }}</li>
+            <li>Converted Amount: {{ result.Converted_Amount }}</li>
+            <li>You get: {{ result.You_get }}</li>
+        </ul>
+    {% endif %}
+</body>
+</html>
