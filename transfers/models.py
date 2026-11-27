@@ -1,3 +1,15 @@
 from django.db import models
 
 # Create your models here.
+class Transfer(models.Model):
+    amount_sent = models.DecimalField(max_digits=12, decimal_places=2)
+    fee = models.DecimalField(max_digits=12, decimal_places=2)
+    amount_converted = models.DecimalField(max_digits=12, decimal_places=2)
+    amount_received = models.DecimalField(max_digits=12, decimal_places=2)
+    from_currency = models.CharField(max_length=3)
+    to_currency = models.CharField(max_length=3)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+    def __str__(self):
+        return f"{self.amount_sent} {self.from_currency} -> {self.amount_received} {self.to_currency}"

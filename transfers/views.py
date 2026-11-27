@@ -1,5 +1,6 @@
 from django.shortcuts import render
 from src.transfer import transfer
+from .models import Transfer
 
 # Create your views here.
 
@@ -13,9 +14,22 @@ def home(request):
             from_currency = request.POST["from_currency"]
             to_currency = request.POST["to_currency"]
             result = transfer(amount, from_currency,to_currency)
+
+            Transfer.objects.create(
+                amount_sent = result["Amount"],
+                fee = result["Fee"],
+                amount_converted = result["Converted_Amount"],
+                amount_received = result["You_get"],
+                from_currency = from_currency,
+                to_currency = to_currency,
+            )
+
         except (ValueError, ConnectionError) as e:
             error = str(e)
 
 
     return render(request, "transfers/home.html", {"result": result, "error": error})
 
+def history(request):
+    transfers = Transfer.objects.order_by("-created_at")
+    return render(request, "transfers/history.html", {"transfers": transfers})
