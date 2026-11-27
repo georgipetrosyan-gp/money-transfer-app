@@ -1,7 +1,9 @@
 from django.db import models
-
+from django.contrib.auth.models import User
 # Create your models here.
 class Transfer(models.Model):
+
+    user = models.ForeignKey(User,on_delete=models.CASCADE , null=True)
     amount_sent = models.DecimalField(max_digits=12, decimal_places=2)
     fee = models.DecimalField(max_digits=12, decimal_places=2)
     amount_converted = models.DecimalField(max_digits=12, decimal_places=2)

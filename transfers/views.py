@@ -9,10 +9,10 @@ def home(request):
     result = None
 
     if request.method == "POST":
+        amount = float(request.POST["amount"])
+        from_currency = request.POST["from_currency"].strip().upper()
+        to_currency = request.POST["to_currency"].strip().upper()
         try:
-            amount = float(request.POST["amount"])
-            from_currency = request.POST["from_currency"]
-            to_currency = request.POST["to_currency"]
             result = transfer(amount, from_currency,to_currency)
 
             Transfer.objects.create(
