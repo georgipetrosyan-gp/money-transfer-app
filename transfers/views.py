@@ -3,8 +3,10 @@ from src.transfer import transfer
 from .models import Transfer
 from django.contrib.auth.forms import UserCreationForm 
 from django.shortcuts import redirect
+from django.contrib.auth.decorators import login_required
 # Create your views here.
 
+@login_required
 def home(request):
     error = None
     result = None
@@ -23,6 +25,7 @@ def home(request):
                 amount_received = result["You_get"],
                 from_currency = from_currency,
                 to_currency = to_currency,
+                user=request.user
             )
 
         except (ValueError, ConnectionError) as e:
@@ -31,8 +34,9 @@ def home(request):
 
     return render(request, "transfers/home.html", {"result": result, "error": error})
 
+@login_required
 def history(request):
-    transfers = Transfer.objects.order_by("-created_at")
+    transfers = Transfer.objects.filter(user=request.user).order_by("-created_at")
     return render(request, "transfers/history.html", {"transfers": transfers})
 
 def signup(request):
