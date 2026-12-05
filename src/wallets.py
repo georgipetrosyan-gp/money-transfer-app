@@ -1,6 +1,9 @@
+from decimal import Decimal
+from django.contrib.auth.models import User
 from django.db import transaction
+
+from . import transfer
 from transfers.models import Transfer, Wallet
-from main import transfer  # keep whichever import path you already have for transfer
 
 
 def convert_between(user, amount, fromC, toC):
@@ -35,3 +38,46 @@ def convert_between(user, amount, fromC, toC):
         )
 
     return result
+
+
+def send_money(sender, recipient_username, currency, amount):
+    currency = currency.strip().upper()
+    recipient_username = recipient_username.strip()
+    amount = Decimal(str(amount))
+
+    if amount <= 0:
+        raise ValueError("Amount must be greater than zero")
+
+    try:
+        recipient = User.objects.get(username=recipient_username)
+    except User.DoesNotExist:
+        raise ValueError("Recipient not found")
+
+    if recipient == sender:
+        raise ValueError("You can't send money to yourself")
+
+    with transaction.atomic():
+        source_wallet = Wallet.objects.filter(user=sender, currency=currency).first()
+        if source_wallet is None or source_wallet.balance < amount:
+            raise ValueError("Insufficient funds")
+
+        source_wallet.balance -= amount
+        source_wallet.save()
+
+        target_wallet, _ = Wallet.objects.get_or_create(
+            user=recipient,
+            currency=currency,
+        )
+        target_wallet.balance += amount
+        target_wallet.save()
+
+        return Transfer.objects.create(
+            user=sender,
+            recipient=recipient,
+            from_currency=currency,
+            to_currency=currency,
+            amount_sent=amount,
+            fee=Decimal("0.00"),
+            amount_converted=amount,
+            amount_received=amount,
+        )
