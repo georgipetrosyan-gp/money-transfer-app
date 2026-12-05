@@ -11,7 +11,8 @@ class Transfer(models.Model):
     from_currency = models.CharField(max_length=3)
     to_currency = models.CharField(max_length=3)
     created_at = models.DateTimeField(auto_now_add=True)
-
+    
+    recipient = models.ForeignKey(User,null=True,blank=True, related_name="received_transfers",on_delete=models.SET_NULL)
 
     def __str__(self):
         return f"{self.amount_sent} {self.from_currency} -> {self.amount_received} {self.to_currency}"

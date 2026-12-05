@@ -1,3 +1,5 @@
 from django.contrib import admin
+from .models import Transfer, Wallet
 
-# Register your models here.
+admin.site.register(Transfer)
+admin.site.register(Wallet)

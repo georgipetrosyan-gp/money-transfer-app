@@ -1,6 +1,4 @@
-# Wise-Lite
-
-A lightweight project inspired by Wise, built with Python. The goal is to gradually develop a multi-feature application while practicing Python programming
+A lightweight project inspired by MOney trasfer applications, built with Python. The goal is to gradually develop a multi-feature application while practicing Python programming
 
 ## Implemented Features
 
