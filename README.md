@@ -76,6 +76,15 @@ The seventh feature gives each user a wallet per currency. Users can top up a ba
 - Flash messages and redirect after POST
 - Mocking external services in tests
 
-*More features coming soon.*
+### 8. Sending Money Between Users
+The eighth feature lets a logged-in user send money from their wallet to another user by username. The sender's wallet is debited and the recipient's wallet is credited in one atomic operation, so a failed transfer never changes any balance. History shows both sent and received transfers.
+
+**Concepts Practiced:**
+- Atomic transactions across two users' data
+- Validation and custom error messages
+- Ownership checks (the sender always comes from the logged-in user)
+- Complex queries with `Q` objects
+- Multiple foreign keys to the same model (`related_name`)
+- Testing success and failure cases
 
 

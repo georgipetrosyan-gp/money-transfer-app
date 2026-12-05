@@ -5,6 +5,7 @@ from django.shortcuts import redirect, render
 from decimal import Decimal, InvalidOperation
 from src.wallets import convert_between,send_money
 from .models import Transfer, Wallet
+from django.db.models import Q
 
 
 @login_required
@@ -26,7 +27,7 @@ def home(request):
 
 @login_required
 def history(request):
-    transfers = Transfer.objects.filter(user=request.user).order_by("-created_at")
+    transfers = Transfer.objects.filter(Q(user=request.user) | Q(recipient=request.user)).order_by("-created_at")
     return render(request, "transfers/history.html", {"transfers": transfers})
 
 

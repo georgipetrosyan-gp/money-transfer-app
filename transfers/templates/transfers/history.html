@@ -7,6 +7,8 @@
         <thead>
             <tr>
                 <th>Date</th>
+                <th>Direction</th>
+                <th>With</th>
                 <th>Sent</th>
                 <th>Fee</th>
                 <th>Received</th>
@@ -18,6 +20,14 @@
             {% for t in transfers %}
                 <tr>
                     <td>{{ t.created_at|date:"d M Y, H:i" }}</td>
+                    <td>{% if t.user == request.user %}Sent{% else %}Received{% endif %}</td>
+                    <td>
+                        {% if t.recipient %}
+                            {% if t.user == request.user %}{{ t.recipient.username }}{% else %}{{ t.user.username }}{% endif %}
+                        {% else %}
+                            Conversion
+                        {% endif %}
+                    </td>
                     <td>{{ t.amount_sent|floatformat:2 }}</td>
                     <td>{{ t.fee|floatformat:2 }}</td>
                     <td>{{ t.amount_received|floatformat:2 }}</td>
@@ -26,7 +36,7 @@
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="6">No transfers yet</td>
+                    <td colspan="8">No transfers yet</td>
                 </tr>
             {% endfor %}
         </tbody>
