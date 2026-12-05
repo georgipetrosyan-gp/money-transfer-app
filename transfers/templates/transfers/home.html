@@ -1,40 +1,67 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Wise-Lite</title>
-</head>
-<body>
+{% extends "transfers/base.html" %}
+
+{% block content %}
     <h1>Wise-Lite</h1>
     <p>Send money abroad at the real exchange rate.</p>
 
     <form method="post">
         {% csrf_token %}
-        <label for="amount">Amount:</label>
-        <input type="number" step="0.01" id="amount" name="amount" required>
 
-        <label for="from_currency">From currency:</label>
-        <input type="text" id="from_currency" name="from_currency" placeholder="USD" required>
+        <div class="form-group">
+            <label for="amount">Amount:</label>
+            <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                id="amount"
+                name="amount"
+                value="{{ amount|default:'' }}"
+                required
+            >
+        </div>
 
-        <label for="to_currency">To currency:</label>
-        <input type="text" id="to_currency" name="to_currency" placeholder="EUR" required>
+        <div class="form-group">
+            <label for="from_currency">From currency:</label>
+            <select id="from_currency" name="from_currency" required>
+                <option value="" disabled {% if not from_currency %}selected{% endif %}>Select currency</option>
+                <option value="USD" {% if from_currency == "USD" %}selected{% endif %}>USD</option>
+                <option value="EUR" {% if from_currency == "EUR" %}selected{% endif %}>EUR</option>
+                <option value="GBP" {% if from_currency == "GBP" %}selected{% endif %}>GBP</option>
+                <option value="AMD" {% if from_currency == "AMD" %}selected{% endif %}>AMD</option>
+                <option value="RUB" {% if from_currency == "RUB" %}selected{% endif %}>RUB</option>
+                <option value="JPY" {% if from_currency == "JPY" %}selected{% endif %}>JPY</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="to_currency">To currency:</label>
+            <select id="to_currency" name="to_currency" required>
+                <option value="" disabled {% if not to_currency %}selected{% endif %}>Select currency</option>
+                <option value="USD" {% if to_currency == "USD" %}selected{% endif %}>USD</option>
+                <option value="EUR" {% if to_currency == "EUR" %}selected{% endif %}>EUR</option>
+                <option value="GBP" {% if to_currency == "GBP" %}selected{% endif %}>GBP</option>
+                <option value="AMD" {% if to_currency == "AMD" %}selected{% endif %}>AMD</option>
+                <option value="RUB" {% if to_currency == "RUB" %}selected{% endif %}>RUB</option>
+                <option value="JPY" {% if to_currency == "JPY" %}selected{% endif %}>JPY</option>
+            </select>
+        </div>
 
         <button type="submit">Send</button>
     </form>
 
     {% if error %}
-        <p>{{ error }}</p>
+        <p class="error">{{ error }}</p>
     {% endif %}
 
     {% if result %}
-        <ul>
-            <li>Amount: {{ result.Amount }}</li>
-            <li>Fee: {{ result.Fee }}</li>
-            <li>Converted Amount: {{ result.Converted_Amount }}</li>
-            <li>You get: {{ result.You_get }}</li>
+        <p class="success">
+            Conversion successful! Converted {{ result.Amount|floatformat:2 }} {{ from_currency }} to {{ result.You_get|floatformat:2 }} {{ to_currency }}.
+        </p>
+        <ul class="result-list">
+            <li>Amount: {{ result.Amount|floatformat:2 }}</li>
+            <li>Fee: {{ result.Fee|floatformat:2 }}</li>
+            <li>Converted Amount: {{ result.Converted_Amount|floatformat:2 }}</li>
+            <li>You get: {{ result.You_get|floatformat:2 }}</li>
         </ul>
     {% endif %}
-
-    <p><a href="{% url 'history' %}">View history</a></p>
-</body>
-</html>
+{% endblock %}

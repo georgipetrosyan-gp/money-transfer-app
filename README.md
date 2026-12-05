@@ -46,6 +46,27 @@ The fourth feature sets up the Django web framework and adds a web form where us
 - Reusing existing Python modules inside a web app
 - Managing dependencies with `requirements.txt`
 
+### 5. Transfer Storage and History
+The fifth feature saves every successful transfer in a database and shows them on a history page, newest first. Transfers can also be viewed in the Django admin panel.
+
+**Concepts Practiced:**
+- Django models and migrations
+- Working with a database through the ORM
+- Decimal fields for money
+- Looping through data in templates
+- The Django admin panel
+
+
+### 6. User Accounts
+The sixth feature adds sign-up, login and logout. Pages require a logged-in user, and each transfer is linked to the user who made it, so everyone sees only their own history.
+
+**Concepts Practiced:**
+- Authentication with Django's built-in user system
+- Foreign keys between models
+- Protecting views with decorators
+- Filtering data by the current user
+- Forms and CSRF protection
+
 *More features coming soon.*
 
 

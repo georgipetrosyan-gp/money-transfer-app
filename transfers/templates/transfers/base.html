@@ -8,18 +8,26 @@
 </head>
 <body>
   <nav>
-    <a href="{% url 'home' %}">Home</a>
-    <a href="{% url 'history' %}">History</a>
     {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}">Dashboard</a>
+      <a href="{% url 'home' %}">Home</a>
+      <a href="{% url 'history' %}">History</a>
       <span>Hello, {{ user.username }}</span>
-      <form method="post" action="{% url 'logout' %}" style="display:inline">
+      <form method="post" action="{% url 'logout' %}" style="display:inline;">
         {% csrf_token %}
         <button type="submit">Log out</button>
       </form>
     {% else %}
       <a href="{% url 'login' %}">Log in</a>
+      <a href="{% url 'signup' %}">Sign up</a>
     {% endif %}
   </nav>
+
+  {% if messages %}
+    {% for m in messages %}
+      <p class="{{ m.tags }}">{{ m }}</p>
+    {% endfor %}
+  {% endif %}
 
   {% block content %}{% endblock %}
 </body>

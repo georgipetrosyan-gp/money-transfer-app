@@ -15,3 +15,15 @@ class Transfer(models.Model):
 
     def __str__(self):
         return f"{self.amount_sent} {self.from_currency} -> {self.amount_received} {self.to_currency}"
+
+class Wallet(models.Model):
+
+    user = models.ForeignKey(User, on_delete = models.CASCADE)
+    currency = models.CharField(max_length=3)
+    balance = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    class Meta:
+        unique_together = ("user", "currency")
+
+    def __str__(self):
+        return f"{self.user.username} {self.currency} {self.balance:.2f}"
