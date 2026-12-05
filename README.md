@@ -67,6 +67,17 @@ The sixth feature adds sign-up, login and logout. Pages require a logged-in user
 - Filtering data by the current user
 - Forms and CSRF protection
 
+### 7. Wallets and Balances
+The seventh feature gives each user a wallet per currency. Users can top up a balance with test money and convert between their own wallets, using the existing fee calculator and exchange rates. Conversions are atomic, so a failed conversion never changes any balance.
+
+**Concepts Practiced:**
+- Database transactions and atomic operations
+- Unique constraints and `get_or_create`
+- Validating balances before moving money
+- Decimal arithmetic for money
+- Flash messages and redirect after POST
+- Mocking external services in tests
+
 *More features coming soon.*
 
 
