@@ -2,8 +2,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import redirect, render
-
-from src.wallets import convert_between
+from decimal import Decimal, InvalidOperation
+from src.wallets import convert_between,send_money
 from .models import Transfer, Wallet
 
 
@@ -63,3 +63,24 @@ def dashboard(request):
 
     wallets = Wallet.objects.filter(user=request.user)
     return render(request, "transfers/dashboard.html", {"wallets": wallets})
+
+
+@login_required
+def send(request):
+    if request.method == "POST":
+        recipient = request.POST.get("recipient", "").strip()
+        currency = request.POST.get("currency", "").strip().upper()
+        raw_amount = request.POST.get("amount", "").strip()
+
+        try:
+            amount = Decimal(raw_amount)
+            send_money(request.user, recipient, currency, amount)
+            messages.success(request, f"Sent {amount} {currency} to {recipient}")
+        except InvalidOperation:
+            messages.error(request, "Please enter a valid amount.")
+        except ValueError as e:
+            messages.error(request, str(e))
+
+        return redirect("dashboard")
+
+    return render(request, "transfers/send.html")
