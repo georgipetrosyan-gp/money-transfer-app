@@ -28,3 +28,16 @@ class Wallet(models.Model):
 
     def __str__(self):
         return f"{self.user.username} {self.currency} {self.balance:.2f}"
+
+class LedgerEntry(models.Model):
+    wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE,related_name="entries")
+    amount = models.DecimalField(max_digits=12,decimal_places=2)
+    kind = models.CharField(max_length=20)
+    transfer = models.ForeignKey(Transfer,null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.wallet.user.username} {self.wallet.currency} {self.amount:+.2f} ({self.kind})"

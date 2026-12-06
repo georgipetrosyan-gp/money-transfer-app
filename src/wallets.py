@@ -1,41 +1,58 @@
 from decimal import Decimal
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import Sum
 
-from . import transfer
-from transfers.models import Transfer, Wallet
+from src.transfer import transfer
+from transfers.models import LedgerEntry, Transfer, Wallet
+
+
+def post_entry(wallet, amount, kind, transfer=None):
+    amount = Decimal(str(amount))
+
+    with transaction.atomic():
+        entry = LedgerEntry.objects.create(
+            wallet=wallet,
+            amount=amount,
+            kind=kind,
+            transfer=transfer,
+        )
+        wallet.balance += amount
+        wallet.save()
+
+    return entry
 
 
 def convert_between(user, amount, fromC, toC):
     fromC = fromC.strip().upper()
     toC = toC.strip().upper()
+    amount = Decimal(str(amount))
 
     source_wallet = Wallet.objects.filter(user=user, currency=fromC).first()
-    if source_wallet is None or float(source_wallet.balance) < amount:
+    if source_wallet is None or source_wallet.balance < amount:
         raise ValueError("Insufficient funds")
 
-    result = transfer(amount, fromC, toC)
+    result = transfer(float(amount), fromC, toC)
+    received = Decimal(str(result["You_get"]))
 
     with transaction.atomic():
-        source_wallet.balance = float(source_wallet.balance) - amount
-        source_wallet.save()
-
         target_wallet, _ = Wallet.objects.get_or_create(
             user=user,
             currency=toC,
         )
-        target_wallet.balance = float(target_wallet.balance) + result["You_get"]
-        target_wallet.save()
 
-        Transfer.objects.create(
-            amount_sent=result["Amount"],
-            fee=result["Fee"],
-            amount_converted=result["Converted_Amount"],
-            amount_received=result["You_get"],
+        t = Transfer.objects.create(
+            amount_sent=Decimal(str(result["Amount"])),
+            fee=Decimal(str(result["Fee"])),
+            amount_converted=Decimal(str(result["Converted_Amount"])),
+            amount_received=received,
             from_currency=fromC,
             to_currency=toC,
             user=user,
         )
+
+        post_entry(source_wallet, -amount, "convert_out", t)
+        post_entry(target_wallet, received, "convert_in", t)
 
     return result
 
@@ -57,21 +74,16 @@ def send_money(sender, recipient_username, currency, amount):
         raise ValueError("You can't send money to yourself")
 
     with transaction.atomic():
-        source_wallet = Wallet.objects.filter(user=sender, currency=currency).first()
-        if source_wallet is None or source_wallet.balance < amount:
+        sender_wallet = Wallet.objects.filter(user=sender, currency=currency).first()
+        if sender_wallet is None or sender_wallet.balance < amount:
             raise ValueError("Insufficient funds")
 
-        source_wallet.balance -= amount
-        source_wallet.save()
-
-        target_wallet, _ = Wallet.objects.get_or_create(
+        recipient_wallet, _ = Wallet.objects.get_or_create(
             user=recipient,
             currency=currency,
         )
-        target_wallet.balance += amount
-        target_wallet.save()
 
-        return Transfer.objects.create(
+        t = Transfer.objects.create(
             user=sender,
             recipient=recipient,
             from_currency=currency,
@@ -81,3 +93,13 @@ def send_money(sender, recipient_username, currency, amount):
             amount_converted=amount,
             amount_received=amount,
         )
+
+        post_entry(sender_wallet, -amount, "send", t)
+        post_entry(recipient_wallet, amount, "receive", t)
+
+        return t
+
+
+def check_wallet(wallet):
+    total = wallet.entries.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+    return total == wallet.balance

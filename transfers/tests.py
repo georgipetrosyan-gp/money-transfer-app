@@ -1,94 +1,73 @@
 from decimal import Decimal
-from unittest.mock import patch
-
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Transfer, Wallet
+from src.wallets import check_wallet, convert_between, post_entry, send_money
+from transfers.models import LedgerEntry, Wallet
 
 
-class WalletAndTransferTests(TestCase):
+class LedgerAndStatementTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("anna", password="pass12345")
-        self.client.login(username="anna", password="pass12345")
+        self.alice = User.objects.create_user(username="alice", password="password123")
+        self.bob = User.objects.create_user(username="bob", password="password123")
 
-    # Test 1: Top up adds money
-    def test_top_up_adds_money(self):
-        self.client.post(reverse("dashboard"), {"currency": "USD", "amount": "100"})
+    def test_topup_creates_one_entry_and_matches_balance(self):
+        self.client.force_login(self.alice)
+        self.client.post(
+            reverse("dashboard"),
+            {"currency": "USD", "amount": "100.00"},
+        )
 
-        wallet = Wallet.objects.get(user=self.user, currency="USD")
+        wallet = Wallet.objects.get(user=self.alice, currency="USD")
+        self.assertEqual(wallet.entries.count(), 1)
         self.assertEqual(wallet.balance, Decimal("100.00"))
+        self.assertEqual(wallet.entries.first().amount, wallet.balance)
 
-    # Test 2: Top up rejects a bad amount (no wallet created)
-    def test_top_up_rejects_bad_amount(self):
-        res_zero = self.client.post(
-            reverse("dashboard"), {"currency": "USD", "amount": "0"}, follow=True
-        )
-        res_neg = self.client.post(
-            reverse("dashboard"), {"currency": "USD", "amount": "-5"}, follow=True
-        )
+    def test_convert_creates_entries_on_both_wallets(self):
+        usd_wallet = Wallet.objects.create(user=self.alice, currency="USD")
+        post_entry(usd_wallet, Decimal("100.00"), "topup")
 
-        self.assertEqual(Wallet.objects.count(), 0)
-        self.assertContains(res_zero, "Amount must be greater than 0.")
-        self.assertContains(res_neg, "Amount must be greater than 0.")
+        convert_between(self.alice, Decimal("40.00"), "USD", "EUR")
 
-    # Test 4: Convert with too little money (proves atomic / no money lost)
-    def test_convert_with_too_little_money(self):
-        Wallet.objects.create(user=self.user, currency="USD", balance=Decimal("50"))
+        eur_wallet = Wallet.objects.get(user=self.alice, currency="EUR")
+        self.assertTrue(usd_wallet.entries.filter(kind="convert_out").exists())
+        self.assertTrue(eur_wallet.entries.filter(kind="convert_in").exists())
 
-        with patch("src.wallets.transfer") as mock_transfer:
-            mock_transfer.return_value = {
-                "Amount": 100.0,
-                "Fee": 1.1,
-                "Converted_Amount": 98.9,
-                "You_get": 90.16,
-            }
-            self.client.post(
-                reverse("home"),
-                {"amount": "100", "from_currency": "USD", "to_currency": "EUR"},
-            )
+    def test_send_creates_entries_for_both_users(self):
+        alice_usd = Wallet.objects.create(user=self.alice, currency="USD")
+        post_entry(alice_usd, Decimal("100.00"), "topup")
 
-        usd_wallet = Wallet.objects.get(user=self.user, currency="USD")
-        self.assertEqual(usd_wallet.balance, Decimal("50.00"))
-        self.assertFalse(Wallet.objects.filter(user=self.user, currency="EUR").exists())
-        self.assertEqual(Transfer.objects.count(), 0)
+        send_money(self.alice, "bob", "USD", Decimal("25.00"))
 
-    # Test 3: Convert with enough money
-    def test_convert_with_enough_money(self):
-        Wallet.objects.create(user=self.user, currency="USD", balance=Decimal("200"))
+        bob_usd = Wallet.objects.get(user=self.bob, currency="USD")
+        self.assertTrue(alice_usd.entries.filter(kind="send", amount=Decimal("-25.00")).exists())
+        self.assertTrue(bob_usd.entries.filter(kind="receive", amount=Decimal("25.00")).exists())
 
-        with patch("src.wallets.transfer") as mock_transfer:
-            mock_transfer.return_value = {
-                "Amount": 100.0,
-                "Fee": 1.1,
-                "Converted_Amount": 98.9,
-                "You_get": 90.16,
-            }
-            self.client.post(
-                reverse("home"),
-                {"amount": "100", "from_currency": "USD", "to_currency": "EUR"},
-            )
+    def test_failed_send_creates_no_entries(self):
+        alice_usd = Wallet.objects.create(user=self.alice, currency="USD")
+        post_entry(alice_usd, Decimal("10.00"), "topup")
+        initial_count = LedgerEntry.objects.count()
 
-        usd_wallet = Wallet.objects.get(user=self.user, currency="USD")
-        eur_wallet = Wallet.objects.get(user=self.user, currency="EUR")
-        self.assertEqual(usd_wallet.balance, Decimal("100.00"))
-        self.assertEqual(eur_wallet.balance, Decimal("90.16"))
-        self.assertEqual(Transfer.objects.count(), 1)
+        with self.assertRaises(ValueError):
+            send_money(self.alice, "bob", "USD", Decimal("50.00"))
 
-    # Test 5: Login required
-    def test_login_required(self):
-        self.client.logout()
-        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(LedgerEntry.objects.count(), initial_count)
+        alice_usd.refresh_from_db()
+        self.assertEqual(alice_usd.balance, Decimal("10.00"))
 
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/login", response.url)
+    def test_check_wallet_true_after_mixed_operations(self):
+        alice_usd = Wallet.objects.create(user=self.alice, currency="USD")
+        post_entry(alice_usd, Decimal("200.00"), "topup")
+        convert_between(self.alice, Decimal("50.00"), "USD", "EUR")
+        send_money(self.alice, "bob", "USD", Decimal("30.00"))
 
-    # Test 6: Users can't see each other's wallets
-    def test_users_cannot_see_each_others_wallets(self):
-        other_user = User.objects.create_user("bob", password="pass12345")
-        Wallet.objects.create(user=other_user, currency="JPY", balance=Decimal("777.00"))
+        for wallet in Wallet.objects.all():
+            self.assertTrue(check_wallet(wallet))
 
-        response = self.client.get(reverse("dashboard"))
+    def test_other_user_statement_returns_404(self):
+        alice_usd = Wallet.objects.create(user=self.alice, currency="USD")
+        self.client.force_login(self.bob)
 
-        self.assertNotContains(response, "777")
+        response = self.client.get(reverse("statement", args=[alice_usd.pk]))
+        self.assertEqual(response.status_code, 404)

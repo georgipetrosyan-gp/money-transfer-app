@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect, render, get_object_or_404
 from decimal import Decimal, InvalidOperation
-from src.wallets import convert_between,send_money
+from src.wallets import convert_between,send_money, post_entry
 from .models import Transfer, Wallet
 from django.db.models import Q
+from django.db import transaction
 
 
 @login_required
@@ -47,15 +48,18 @@ def signup(request):
 def dashboard(request):
     if request.method == "POST":
         currency = request.POST.get("currency", "").strip().upper()
-        amount = float(request.POST.get("amount") or "0")
+        try:
+            amount = Decimal(request.POST.get("amount") or "0")
+        except InvalidOperation:
+            amount = Decimal("0")
 
         if amount > 0:
-            wallet, _ = Wallet.objects.get_or_create(
-                user=request.user,
-                currency=currency,
-            )
-            wallet.balance = float(wallet.balance) + amount
-            wallet.save()
+            with transaction.atomic():
+                wallet, _ = Wallet.objects.get_or_create(
+                    user=request.user,
+                    currency=currency,
+                )
+                post_entry(wallet, amount, "topup")
             messages.success(request, f"Added {amount:.2f} {currency} to your wallet.")
         else:
             messages.error(request, "Amount must be greater than 0.")
@@ -85,3 +89,19 @@ def send(request):
         return redirect("dashboard")
 
     return render(request, "transfers/send.html")
+
+@login_required
+def statement(request, pk):
+    wallet = get_object_or_404(Wallet, pk=pk, user=request.user)
+    entries = list(wallet.entries.all())
+
+    running = Decimal("0")
+    for entry in reversed(entries):
+        running += entry.amount
+        entry.running_balance = running
+
+    return render(
+        request,
+        "transfers/statement.html",
+        {"wallet": wallet, "entries": entries},
+    )
