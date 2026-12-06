@@ -87,4 +87,35 @@ The eighth feature lets a logged-in user send money from their wallet to another
 - Multiple foreign keys to the same model (`related_name`)
 - Testing success and failure cases
 
+### 9. Ledger
+The ninth feature records every money movement as a ledger entry. A wallet's balance is always the sum of its entries, which makes every balance traceable and lets the app verify its own data. Entries are never edited, only added, and each balance change is saved together with its entry in one atomic operation.
 
+**Concepts Practiced:**
+- Ledger and audit-trail design
+- Invariants (balance equals the sum of entries)
+- Atomic transactions
+- Calculating totals from database records
+- Custom management commands and data backfills
+- Testing that failed operations leave no trace
+
+### 10. REST API
+The tenth feature adds a REST API built with Django REST Framework. Authenticated users can list their wallets and transfers, and send money to another user with a JSON request. The API reuses the same business logic as the web app.
+
+**Concepts Practiced:**
+- REST principles and HTTP status codes
+- Serializers and validation
+- API views and permissions
+- Reusing business logic across interfaces
+- Testing APIs
+
+
+git clone https://github.com/georgiepetrosiyan-collab/money-transfer-app.git
+cd money-transfer-app
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+
+Run the tests with `python manage.py test transfers` and `python -m pytest`
