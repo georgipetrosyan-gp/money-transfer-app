@@ -109,7 +109,7 @@ The tenth feature adds a REST API built with Django REST Framework. Authenticate
 - Testing APIs
 
 
-git clone https://github.com/georgiepetrosiyan-collab/money-transfer-app.git
+git clone https://github.com/georgipetrosyan-gp/money-transfer-app.git
 cd money-transfer-app
 python3 -m venv venv
 source venv/bin/activate
